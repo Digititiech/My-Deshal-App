@@ -1,0 +1,54 @@
+{
+    "project": "MY DESHAL APP",
+    "version": "1.0",
+    "skills": [
+        {
+            "name": "generate_rtl_component",
+            "description": "إنشاء مكون واجهة مستخدم (UI Component) متوافق مع اللغة العربية.",
+            "triggers": [
+                "انشئ مكون",
+                "create component",
+                "build ui"
+            ],
+            "instructions": [
+                "Use Next.js App Router conventions.",
+                "Use 'use client' only if interactivity is required.",
+                "Apply Tailwind CSS using ONLY logical properties (ms-, me-, ps-, pe-). NEVER use ml-, mr-, pl-, pr-.",
+                "Ensure the component supports Dark Mode via the 'dark:' modifier.",
+                "Add comprehensive TypeScript interfaces for all props."
+            ]
+        },
+        {
+            "name": "generate_bff_route",
+            "description": "إنشاء مسار API وسيط (Next.js Route Handler) يتصل بـ ERPNext.",
+            "triggers": [
+                "انشئ api",
+                "create endpoint",
+                "bff route"
+            ],
+            "instructions": [
+                "Create the route inside `src/app/api/deshal/[feature]/route.ts`.",
+                "Extract the ERPNext API Key and Secret from environment variables (`process.env.FRAPPE_API_KEY`, etc.).",
+                "Implement a try-catch block to handle Frappe REST API errors gracefully.",
+                "Never expose Frappe credentials in the response.",
+                "Return data formatted explicitly for the frontend UI."
+            ]
+        },
+        {
+            "name": "generate_frappe_whitelist",
+            "description": "إنشاء دالة بايثون مخصصة (Whitelisted Method) في الواجهة الخلفية لـ ERPNext لتجميع البيانات.",
+            "triggers": [
+                "انشئ دالة خلفية",
+                "frappe method",
+                "python api"
+            ],
+            "instructions": [
+                "Write the code in Python 3.",
+                "Use the `@frappe.whitelist()` decorator.",
+                "Ensure user permissions are checked using `frappe.has_permission()` before fetching data.",
+                "Optimize database queries using `frappe.get_all()` or `frappe.db.sql()` efficiently.",
+                "Format the output as a clean dictionary ready for the Next.js API to consume."
+            ]
+        }
+    ]
+}

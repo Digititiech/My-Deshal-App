@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # --------------------------------------------------------------------------
+  # 1. MariaDB Database Container (Optimized for Frappe / ERPNext)
+  # --------------------------------------------------------------------------
+  db:
+    image: mariadb:10.6
+    container_name: deshal_erp_db
+    restart: always
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-file-per-table=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-deshal_secret_pass_2026}
+      MYSQL_DATABASE: erp_deshal_db
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --------------------------------------------------------------------------
+  # 2. Redis Services (Cache, Queue, SocketIO)
+  # --------------------------------------------------------------------------
+  redis-cache:
+    image: redis:7-alpine
+    container_name: deshal_redis_cache
+    restart: always
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  redis-queue:
+    image: redis:7-alpine
+    container_name: deshal_redis_queue
+    restart: always
+
+  redis-socketio:
+    image: redis:7-alpine
+    container_name: deshal_redis_socketio
+    restart: always
+
+  # --------------------------------------------------------------------------
+  # 3. Frappe / ERPNext v15 Python Core Backend Service
+  # --------------------------------------------------------------------------
+  backend:
+    image: frappe/erpnext:v15.1.0
+    container_name: deshal_erp_backend
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      REDIS_CACHE: redis://redis-cache:6379
+      REDIS_QUEUE: redis://redis-queue:6379
+      REDIS_SOCKETIO: redis://redis-socketio:6379
+      SOCKETIO_PORT: 9000
+      FRAPPE_SITE: ${FRAPPE_SITE_NAME:-core.deshal.om}
+      ADMIN_PASSWORD: ${FRAPPE_ADMIN_PASSWORD:-admin_deshal_2026}
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+      - ./apps/deshal_core:/home/frappe/frappe-bench/apps/deshal_core
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+
+  # --------------------------------------------------------------------------
+  # 4. WebSocket & Real-Time SocketIO Server
+  # --------------------------------------------------------------------------
+  websocket:
+    image: frappe/erpnext:v15.1.0
+    container_name: deshal_erp_websocket
+    restart: always
+    command: node /home/frappe/frappe-bench/apps/frappe/socketio.js
+    environment:
+      REDIS_SOCKETIO: redis://redis-socketio:6379
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+    ports:
+      - "9000:9000"
+
+volumes:
+  mariadb-data:
+    driver: local
+  sites-data:
+    driver: local
